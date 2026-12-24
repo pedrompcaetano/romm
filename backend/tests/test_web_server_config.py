@@ -8,6 +8,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NGINX_CONF = REPO_ROOT / "docker" / "nginx" / "default.conf"
 DOCKERFILE = REPO_ROOT / "docker" / "Dockerfile"
+ENTRYPOINT = REPO_ROOT / "docker" / "init_scripts" / "docker-entrypoint.sh"
 GUNICORN_RUN = REPO_ROOT / "docker" / "s6-overlay" / "s6-rc.d" / "romm-gunicorn" / "run"
 ENV_TEMPLATE = REPO_ROOT / "env.template"
 
@@ -118,3 +119,13 @@ def test_env_template_documents_the_same_trusted_proxies() -> None:
         f"FORWARDED_ALLOW_IPS={_gunicorn_trusted_proxies()} "
         in ENV_TEMPLATE.read_text()
     )
+
+
+def test_nginx_config_is_generated_off_the_rootfs() -> None:
+    match = re.search(
+        r"^export NGINX_ENVSUBST_OUTPUT_DIR=(\S+)$", ENTRYPOINT.read_text(), re.M
+    )
+    assert match, "entrypoint does not set the nginx envsubst output directory"
+    include = re.search(r"^\s*include\s+(\S+/\*\.conf);", NGINX_CONF.read_text(), re.M)
+    assert include, "nginx config does not include a conf.d directory"
+    assert include.group(1) == f"{match.group(1)}/*.conf"

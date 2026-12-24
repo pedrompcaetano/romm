@@ -63,6 +63,10 @@ else
 fi
 
 # Replace environment variables used in nginx configuration templates.
+# Keep the generated nginx configuration off the image filesystem so the
+# container can run with a read-only rootfs.
+export NGINX_ENVSUBST_OUTPUT_DIR=/tmp/nginx/conf.d
+mkdir -p "${NGINX_ENVSUBST_OUTPUT_DIR}"
 /docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null
 
 # Fix symbolic links used by nginx for resources,

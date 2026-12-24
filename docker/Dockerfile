@@ -390,11 +390,10 @@ COPY ./docker/gunicorn/gunicorn.conf.py /etc/gunicorn/gunicorn.conf.py
 # User permissions
 # - Create default user `romm` (1000) and group `romm` (1000).
 # - Create base directories and make default user/group the owner.
-# - Make nginx configuration files writable by everyone for `envsubst` to work
+# - Make gunicorn configuration files writable for runtime overrides.
 RUN addgroup -g 1000 -S romm && adduser -u 1000 -D -S -G romm romm && \
     mkdir /romm /redis-data && \
     chown romm:romm /romm /redis-data && \
-    chmod -R a+w /etc/nginx/conf.d && \
     chmod -R a+w /etc/gunicorn
 
 
