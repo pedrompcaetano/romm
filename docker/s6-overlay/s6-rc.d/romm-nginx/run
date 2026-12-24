@@ -16,9 +16,14 @@ info_log "Starting nginx"
 : "${ROMM_BASE_URL:=http://0.0.0.0:${ROMM_PORT:-8080}}"
 info_log "🚀 RomM is now available at ${ROMM_BASE_URL}"
 
+nginx_user="${ROMM_NGINX_USER:-romm}"
+if [[ ! ${nginx_user} =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+	error_log "Invalid ROMM_NGINX_USER: ${nginx_user}"
+fi
+
 if [[ ${EUID} -ne 0 ]]; then
 	exec nginx -g 'daemon off;'
 fi
 
-# if container runs as root, drop permissions
-exec nginx -g 'daemon off; user romm;'
+# if container runs as root, drop permissions unless configured otherwise
+exec nginx -g "daemon off; user ${nginx_user};"

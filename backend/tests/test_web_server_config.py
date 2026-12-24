@@ -9,6 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 NGINX_CONF = REPO_ROOT / "docker" / "nginx" / "default.conf"
 DOCKERFILE = REPO_ROOT / "docker" / "Dockerfile"
 ENTRYPOINT = REPO_ROOT / "docker" / "init_scripts" / "docker-entrypoint.sh"
+ROMM_NGINX_RUN = REPO_ROOT / "docker" / "s6-overlay" / "s6-rc.d" / "romm-nginx" / "run"
 GUNICORN_RUN = REPO_ROOT / "docker" / "s6-overlay" / "s6-rc.d" / "romm-gunicorn" / "run"
 ENV_TEMPLATE = REPO_ROOT / "env.template"
 
@@ -129,3 +130,15 @@ def test_nginx_config_is_generated_off_the_rootfs() -> None:
     include = re.search(r"^\s*include\s+(\S+/\*\.conf);", NGINX_CONF.read_text(), re.M)
     assert include, "nginx config does not include a conf.d directory"
     assert include.group(1) == f"{match.group(1)}/*.conf"
+
+
+def test_nginx_worker_user_is_configurable() -> None:
+    match = re.search(
+        r'nginx_user="\$\{ROMM_NGINX_USER:-([^}]+)\}"', ROMM_NGINX_RUN.read_text()
+    )
+    assert match, "could not read the nginx worker user default"
+    assert re.search(
+        rf"^ROMM_NGINX_USER={re.escape(match.group(1))}\b",
+        ENV_TEMPLATE.read_text(),
+        re.M,
+    ), "env.template does not document ROMM_NGINX_USER"
